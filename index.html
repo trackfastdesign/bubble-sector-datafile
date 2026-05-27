@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sector Layout - Hierarchical Bubbles</title>
+    <!-- Front Matter / Metadados básicos -->
+    <meta
+      name="description"
+      content="A bubble graphic layout for hierarchical data with interactive hover and drill-down navigation."
+    />
+    <link rel="stylesheet" href="./output.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <style>
+      body {
+        background-color: #0f172a; /* Slate 900 */
+        color: #f8fafc; /* Slate 50 */
+        font-family: "Inter", sans-serif;
+        overflow-x: hidden;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 2rem;
+      }
+
+      /* Animações suaves para as transições */
+      .fade-in {
+        animation: fadeIn 0.5s ease-in-out forwards;
+      }
+
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: scale(0.95);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .bubble-container {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2rem;
+        max-width: 800px;
+        width: 100%;
+      }
+
+      /* O item principal (Bolha Central) */
+      .main-bubble {
+        background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+        border-radius: 40px; /* Bordas arredondadas e formato ovalado/bolha */
+        padding: 3rem;
+        box-shadow:
+          0 20px 40px rgba(59, 130, 246, 0.3),
+          inset 0 -5px 20px rgba(0, 0, 0, 0.2);
+        text-align: center;
+        position: relative;
+        transition: all 0.3s ease;
+        width: 100%;
+      }
+
+      .main-bubble:hover {
+        box-shadow:
+          0 25px 50px rgba(59, 130, 246, 0.4),
+          inset 0 -5px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      /* Itens filhos (Sub-bolhas) */
+      .child-bubbles-wrapper {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 1.5rem;
+        width: 100%;
+      }
+
+      .child-bubble {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border: 2px solid rgba(255, 255, 255, 0.2);
+        border-radius: 9999px; /* Formato de pílula/bolha achatada */
+        padding: 1rem 2rem;
+        cursor: pointer;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        text-decoration: none;
+        color: white;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+
+      .child-bubble:hover {
+        background: rgba(255, 255, 255, 0.25);
+        border-color: rgba(255, 255, 255, 0.5);
+        transform: translateY(-5px) scale(1.05);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.3);
+      }
+
+      /* Floating Tooltip para Supporting Text */
+      .supporting-text-tooltip {
+        position: absolute;
+        bottom: calc(100% + 15px);
+        left: 50%;
+        transform: translateX(-50%) translateY(10px);
+        background: #1e293b; /* Slate 800 */
+        color: #cbd5e1; /* Slate 300 */
+        padding: 1rem 1.5rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        width: max-content;
+        max-width: 300px;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 15px 30px rgba(0, 0, 0, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        pointer-events: none;
+        z-index: 50;
+      }
+
+      /* Seta apontando para baixo no tooltip */
+      .supporting-text-tooltip::after {
+        content: "";
+        position: absolute;
+        top: 100%;
+        left: 50%;
+        transform: translateX(-50%);
+        border-width: 8px;
+        border-style: solid;
+        border-color: #1e293b transparent transparent transparent;
+      }
+
+      .child-bubble:hover .supporting-text-tooltip {
+        opacity: 1;
+        visibility: visible;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* Definição de Termos <dt> e <dd> */
+      .definition-list {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 1rem 2rem;
+        text-align: left;
+        background: rgba(0, 0, 0, 0.15);
+        padding: 2rem;
+        border-radius: 24px;
+        margin-top: 2rem;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .definition-list dt {
+        font-weight: 800;
+        color: #fcd34d; /* Amber 300 */
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.875rem;
+      }
+
+      .definition-list dd {
+        margin: 0;
+        color: #f1f5f9;
+        font-size: 0.95rem;
+        line-height: 1.5;
+      }
+
+      .back-btn {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        border-radius: 9999px;
+        padding: 0.5rem 1.5rem;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+        margin-bottom: 2rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .back-btn:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      /* Responsividade para DL */
+      @media (max-width: 640px) {
+        .definition-list {
+          grid-template-columns: 1fr;
+          gap: 0.5rem;
+        }
+        .definition-list dt {
+          margin-top: 1rem;
+        }
+        .definition-list dt:first-child {
+          margin-top: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app" class="bubble-container w-full">
+      <!-- Conteúdo injetado via JS -->
+    </div>
+
+    <script>
+      // Estrutura de dados hierárquica
+      const hierarchyData = {
+        id: "root",
+        header: "Visão Geral do Projeto",
+        title: "Sector Alpha",
+        bodyContent:
+          "Este é o setor principal, o núcleo que conecta todas as outras subdivisões do sistema. A partir daqui, você pode navegar para as áreas específicas e detalhadas.",
+        terms: [
+          {
+            term: "Protocolo",
+            description: "Sistema de comunicação seguro 77-A.",
+          },
+          { term: "Status", description: "Operacional e otimizado." },
+        ],
+        children: [
+          {
+            id: "sub1",
+            header: "Setor de Operações",
+            title: "Operações Táticas",
+            bodyContent:
+              "Gerenciamento de todas as atividades operacionais em campo e suporte logístico. Monitoramento em tempo real de KPIs de performance.",
+            supportingText:
+              "Gerencie e visualize dados em tempo real das atividades em campo.",
+            terms: [
+              {
+                term: "Logística",
+                description: "Gestão de suprimentos Nível 3.",
+              },
+              {
+                term: "Eficiência",
+                description: "98% de taxa de acerto nas missões atuais.",
+              },
+            ],
+            children: [
+              {
+                id: "sub1-1",
+                header: "Equipe Alpha",
+                title: "Esquadrão Avançado",
+                bodyContent:
+                  "Equipe de linha de frente focada em resolução rápida de bloqueios.",
+                supportingText: "Detalhes operacionais da linha de frente.",
+                terms: [{ term: "Membros", description: "12 agentes ativos." }],
+                children: [],
+              },
+            ],
+          },
+          {
+            id: "sub2",
+            header: "Setor de Análise",
+            title: "Data Analytics",
+            bodyContent:
+              "Processamento de grandes volumes de dados para inteligência artificial preditiva e análise de tendências de mercado.",
+            supportingText:
+              "Mergulhe nos dados, relatórios preditivos e inteligência artificial.",
+            terms: [
+              { term: "Engine", description: "Motor analítico Quantum V4." },
+              {
+                term: "Modelos",
+                description: "14 modelos preditivos rodando simultaneamente.",
+              },
+            ],
+            children: [],
+          },
+          {
+            id: "sub3",
+            header: "Setor Criativo",
+            title: "Design & Inovação",
+            bodyContent:
+              "Laboratório de prototipagem rápida, criação de interfaces de usuário imersivas e experiências focadas no fator humano.",
+            supportingText:
+              "Acesse o hub de criação, protótipos UI/UX e laboratório de ideias.",
+            terms: [
+              {
+                term: "Design System",
+                description: "Bubble UI V1.0 implementado.",
+              },
+              {
+                term: "Foco",
+                description: "Acessibilidade e Interações fluidas.",
+              },
+            ],
+            children: [],
+          },
+        ],
+      };
+
+      // Histórico para botão voltar
+      let navigationHistory = [];
+      let currentNode = hierarchyData;
+
+      // Função de busca recursiva do node
+      function findNodeById(node, id) {
+        if (node.id === id) return node;
+        if (node.children) {
+          for (let child of node.children) {
+            const found = findNodeById(child, id);
+            if (found) return found;
+          }
+        }
+        return null;
+      }
+
+      // Função para renderizar
+      function renderNode(node) {
+        const app = document.getElementById("app");
+        app.innerHTML = ""; // Limpa atual
+
+        // Animação container
+        const container = document.createElement("div");
+        container.className = "w-full fade-in flex flex-col items-center";
+
+        // Botão Back (se não for root)
+        if (navigationHistory.length > 0) {
+          const backBtn = document.createElement("button");
+          backBtn.className = "back-btn self-start sm:self-center";
+          backBtn.innerHTML = '<i class="fas fa-arrow-left"></i> Voltar';
+          backBtn.onclick = goBack;
+          container.appendChild(backBtn);
+        }
+
+        // --- Bolha Principal ---
+        const mainBubble = document.createElement("div");
+        mainBubble.className = "main-bubble mb-10";
+
+        // Header
+        const header = document.createElement("p");
+        header.className =
+          "text-blue-200 text-sm font-bold uppercase tracking-widest mb-2";
+        header.textContent = node.header;
+        mainBubble.appendChild(header);
+
+        // Item Title
+        const title = document.createElement("h1");
+        title.className =
+          "text-4xl sm:text-5xl font-extrabold text-white mb-6 drop-shadow-md";
+        title.textContent = node.title;
+        mainBubble.appendChild(title);
+
+        // Body Content
+        const body = document.createElement("p");
+        body.className =
+          "text-lg text-blue-50 leading-relaxed max-w-2xl mx-auto";
+        body.textContent = node.bodyContent;
+        mainBubble.appendChild(body);
+
+        // Definition List (<dl>)
+        if (node.terms && node.terms.length > 0) {
+          const dl = document.createElement("dl");
+          dl.className = "definition-list max-w-2xl mx-auto";
+          node.terms.forEach((termObj) => {
+            const dt = document.createElement("dt");
+            dt.textContent = termObj.term;
+            const dd = document.createElement("dd");
+            dd.textContent = termObj.description;
+            dl.appendChild(dt);
+            dl.appendChild(dd);
+          });
+          mainBubble.appendChild(dl);
+        }
+
+        container.appendChild(mainBubble);
+
+        // --- Sub-bolhas (Children) ---
+        if (node.children && node.children.length > 0) {
+          const listHeader = document.createElement("h3");
+          listHeader.className =
+            "text-slate-400 text-sm font-bold uppercase tracking-widest mb-6 text-center w-full";
+          listHeader.textContent = "Explorar Sub-setores";
+          container.appendChild(listHeader);
+
+          const childrenWrapper = document.createElement("div");
+          childrenWrapper.className = "child-bubbles-wrapper";
+
+          node.children.forEach((child) => {
+            const childBubble = document.createElement("a");
+            childBubble.className = "child-bubble group";
+            childBubble.href = "#";
+            childBubble.onclick = (e) => {
+              e.preventDefault();
+              navigateTo(child.id);
+            };
+
+            // Ícone e Título da sub-bolha
+            childBubble.innerHTML = `
+                        <i class="fas fa-circle-nodes text-blue-400 group-hover:text-white transition-colors"></i>
+                        ${child.title}
+                    `;
+
+            // Tooltip de Supporting Text
+            const tooltip = document.createElement("div");
+            tooltip.className = "supporting-text-tooltip";
+            tooltip.innerHTML = `<strong>Acessar: ${child.title}</strong><br><span class="text-slate-400 mt-1 block">${child.supportingText}</span>`;
+
+            childBubble.appendChild(tooltip);
+            childrenWrapper.appendChild(childBubble);
+          });
+
+          container.appendChild(childrenWrapper);
+        }
+
+        app.appendChild(container);
+      }
+
+      function navigateTo(id) {
+        const nextNode = findNodeById(hierarchyData, id);
+        if (nextNode) {
+          navigationHistory.push(currentNode);
+          currentNode = nextNode;
+          renderNode(currentNode);
+        }
+      }
+
+      function goBack() {
+        if (navigationHistory.length > 0) {
+          currentNode = navigationHistory.pop();
+          renderNode(currentNode);
+        }
+      }
+
+      // Inicialização
+      document.addEventListener("DOMContentLoaded", () => {
+        renderNode(currentNode);
+      });
+    </script>
+  </body>
+</html>
